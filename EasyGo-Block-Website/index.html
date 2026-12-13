@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EasyGo Block — Visual Ad &amp; Element Blocker</title>
+  <meta name="description" content="EasyGo Block browser extension.">
+  <meta property="og:title" content="EasyGo Block">
+  <meta property="og:description" content="EasyGo Block browser extension.">
+  <meta property="og:image" content="/assets/logo_2daf176f.png">
+  <link rel="icon" type="image/png" href="assets/logo_2daf176f.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --canvas: #070b14;
+      --surface: #0d1424;
+      --surface-elevated: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.36);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-soft: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --font-display: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--canvas);
+      color: var(--text);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.6;
+      letter-spacing: 0.005em;
+      background-color: var(--canvas);
+      background-image:
+        radial-gradient(circle at 18% 6%, rgba(56, 189, 248, 0.16), transparent 38%),
+        radial-gradient(circle at 84% 12%, rgba(16, 185, 129, 0.12), transparent 36%),
+        radial-gradient(circle at 50% 84%, rgba(56, 189, 248, 0.08), transparent 48%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; }
+
+    button, a.cta-primary, a.cta-secondary, a.nav-link {
+      font-family: inherit;
+      transition: transform 180ms var(--ease-out-expo), background-color 180ms var(--ease-out-expo), border-color 180ms var(--ease-out-expo), color 180ms var(--ease-out-expo), opacity 180ms var(--ease-out-expo);
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Top Bar Contract: strictly 3 zones, single-row, whitespace-nowrap */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(7, 11, 20, 0.82);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      height: 68px;
+    }
+
+    .brand-mark {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-list {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .nav-link {
+      position: relative;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 6px 0;
+    }
+
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 2px;
+      height: 1px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 180ms var(--ease-out-expo);
+    }
+
+    .nav-link:hover { color: var(--text); }
+    .nav-link:hover::after { transform: scaleX(1); }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      background: var(--accent-emerald);
+      color: #03130d;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cta-primary:hover {
+      background: #34d399;
+      transform: translateY(-1px);
+    }
+
+    .cta-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 11px 22px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text);
+      font-size: 0.925rem;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cta-secondary:hover {
+      border-color: var(--border-strong);
+      color: #e0f2fe;
+    }
+
+    /* Hero Section with Dropped 3D Crest + All-Sides Converging Title */
+    .hero-section {
+      padding: 46px 0 56px;
+      overflow: hidden;
+    }
+
+    .hero-center-intro {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 42px;
+      perspective: 1400px;
+    }
+
+    .hero-logo-stage {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+
+    .logo-shockwave {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hero-logo-disc {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      padding: 4px;
+      background: radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.35), rgba(16, 185, 129, 0.14) 65%, transparent);
+      box-shadow:
+        0 26px 52px rgba(0, 0, 0, 0.65),
+        0 0 38px rgba(56, 189, 248, 0.22);
+      will-change: transform, opacity;
+      transform-style: preserve-3d;
+    }
+
+    .hero-logo-disc img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .converge-title {
+      margin: 0 0 18px;
+      font-family: var(--font-display);
+      font-size: clamp(2.5rem, 5.2vw, 4.35rem);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      perspective: 1200px;
+      user-select: none;
+    }
+
+    .converge-word {
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .converge-char {
+      display: inline-block;
+      will-change: transform, opacity;
+      transform-style: preserve-3d;
+    }
+
+    .converge-char--accent {
+      color: var(--accent);
+    }
+
+    .hero-lead {
+      margin: 0 0 26px;
+      font-size: 1.06rem;
+      line-height: 1.65;
+      color: var(--text-soft);
+      max-width: 60ch;
+      text-wrap: balance;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .hero-cta-lg {
+      min-height: 46px;
+      padding: 12px 24px;
+      font-size: 0.95rem;
+      background: var(--accent);
+      color: #04131e;
+    }
+
+    .hero-cta-lg:hover { background: #7dd3fc; }
+
+    /* Interactive 3D Hero Showcase Stage */
+    .stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stage-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .segmented-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 10px;
+      background: rgba(13, 20, 36, 0.9);
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      padding: 7px 14px;
+      min-height: 36px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seg-btn.is-active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #e0f2fe;
+    }
+
+    .hero-3d-viewport {
+      position: relative;
+      min-height: 460px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 24% 20%, rgba(56, 189, 248, 0.15), transparent 55%),
+        linear-gradient(160deg, rgba(13, 20, 36, 0.94), rgba(7, 11, 20, 0.96));
+      perspective: 1500px;
+      overflow: hidden;
+      padding: 36px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+    }
+
+    .hero-3d-viewport:active { cursor: grabbing; }
+
+    .hero-3d-rig {
+      position: relative;
+      width: 100%;
+      max-width: 760px;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .layer-base-shot {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: #0b1120;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+      transform: translateZ(0px);
+      transform-style: preserve-3d;
+    }
+
+    .layer-base-shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+      object-fit: cover;
+    }
+
+    .specular-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle 280px at 50% 50%, rgba(255, 255, 255, 0.11), transparent 72%);
+      mix-blend-mode: screen;
+      opacity: 0.7;
+    }
+
+    .depth-layer {
+      position: absolute;
+      padding: 13px 16px;
+      border-radius: 12px;
+      background: rgba(9, 15, 29, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      max-width: 240px;
+      will-change: transform, opacity;
+    }
+
+    .depth-layer-title {
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .depth-layer-desc {
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .depth-layer--popup {
+      top: -16px;
+      left: -16px;
+      transform: translateZ(36px);
+    }
+
+    .depth-layer--picker {
+      top: 38%;
+      right: -18px;
+      border-color: rgba(245, 158, 11, 0.45);
+      transform: translateZ(48px);
+    }
+
+    .depth-layer--checkout {
+      bottom: -16px;
+      left: 24px;
+      border-color: rgba(16, 185, 129, 0.45);
+      transform: translateZ(60px);
+    }
+
+    /* Full-width Proof Strip */
+    .proof-strip {
+      margin-top: 36px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(13, 20, 36, 0.45);
+    }
+
+    .proof-cell {
+      padding: 20px 22px;
+      border-right: 1px solid var(--border);
+    }
+
+    .proof-cell:last-child { border-right: none; }
+
+    .proof-value {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .proof-label {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* Section Headings */
+    .section-block {
+      padding: 76px 0;
+    }
+
+    .section-header {
+      max-width: 690px;
+      margin-bottom: 36px;
+    }
+
+    .section-kicker {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+
+    .section-subtitle {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Click & Learn Live Mini-Browser Simulator */
+    .sim-browser {
+      position: relative;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: rgba(11, 17, 32, 0.92);
+      overflow: hidden;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .sim-chrome {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.92);
+    }
+
+    .sim-url {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+    }
+
+    .sim-dock {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sim-status {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-right: 6px;
+    }
+
+    .sim-btn {
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sim-btn:hover { border-color: var(--border-strong); }
+    .sim-btn.is-active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #e0f2fe; }
+    .sim-btn--block { background: var(--accent-emerald); color: #03130d; border-color: transparent; }
+    .sim-btn--block:hover { background: #34d399; }
+    .sim-btn--similar { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.45); color: #fde68a; }
+    .sim-btn--undo { background: rgba(245, 158, 11, 0.16); border-color: var(--accent-amber); color: #fef3c7; }
+
+    .sim-canvas {
+      position: relative;
+      padding: 26px;
+      min-height: 430px;
+      background:
+        radial-gradient(circle at 80% 18%, rgba(56, 189, 248, 0.08), transparent 45%),
+        #090f1d;
+      overflow: hidden;
+    }
+
+    .sim-cursor-orb {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transform: translate(-50%, -50%);
+    }
+
+    .sim-droplet {
+      width: 24px;
+      height: 24px;
+      border-radius: 50% 50% 50% 4px;
+      transform: rotate(-45deg);
+      background: radial-gradient(circle at 30% 30%, #e0f2fe, #38bdf8 55%, #0284c7);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+    }
+
+    .sim-cursor-tag {
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(7, 11, 20, 0.94);
+      border: 1px solid var(--border-strong);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #e0f2fe;
+      white-space: nowrap;
+    }
+
+    .sim-page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.9fr);
+      gap: 20px;
+    }
+
+    .sim-target {
+      position: relative;
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      transition: border-color 150ms ease, transform 150ms ease, opacity 200ms ease;
+      cursor: pointer;
+    }
+
+    .sim-target[data-sim-hovered="true"] {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .sim-target.is-queued {
+      border-color: var(--accent-amber);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
+    }
+
+    .sim-target.is-blocked {
+      display: none;
+    }
+
+    .sim-canvas.is-undo-mode .sim-target.is-blocked {
+      display: block;
+      border: 2px dashed var(--accent-amber);
+      background: rgba(245, 158, 11, 0.08);
+      opacity: 0.9;
+    }
+
+    .sim-queue-badge {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #fde68a;
+    }
+
+    .sim-ad-banner {
+      grid-column: 1 / -1;
+      background: linear-gradient(120deg, rgba(245, 158, 11, 0.14), rgba(239, 68, 68, 0.1));
+      border-color: rgba(245, 158, 11, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .sim-article {
+      border-radius: 12px;
+      padding: 22px;
+      background: rgba(13, 20, 36, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .sim-article h3 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+    }
+
+    .sim-article p {
+      margin: 0 0 16px;
+      font-size: 0.92rem;
+      color: var(--text-soft);
+      line-height: 1.65;
+    }
+
+    .sim-video-box {
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(7, 11, 20, 0.85);
+      border: 1px solid var(--border);
+    }
+
+    .sim-video-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.84rem;
+      color: var(--text-soft);
+    }
+
+    .timeline-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .timeline-skip-zone {
+      position: absolute;
+      left: 22%;
+      width: 30%;
+      top: 0;
+      bottom: 0;
+      background: rgba(245, 158, 11, 0.82);
+    }
+
+    .timeline-playhead {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 14%;
+      background: var(--accent);
+      transition: width 320ms var(--ease-out-expo);
+    }
+
+    .sim-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sim-target-label {
+      font-size: 0.78rem;
+      color: var(--accent-amber);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .sim-target-title {
+      font-family: var(--font-display);
+      font-size: 0.96rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .sim-target-copy {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* 3D Interactive Scroll Walkthrough */
+    .walkthrough-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+      gap: 36px;
+      align-items: start;
+    }
+
+    .steps-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-item {
+      width: 100%;
+      text-align: left;
+      padding: 18px 20px;
+      border-radius: 14px;
+      background: rgba(13, 20, 36, 0.56);
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .step-item:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: rgba(15, 23, 42, 0.82);
+    }
+
+    .step-item.is-active {
+      background: rgba(15, 23, 42, 0.94);
+      border-color: var(--accent);
+    }
+
+    .step-index {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .step-heading {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .step-copy {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .walkthrough-stage-sticky {
+      position: sticky;
+      top: 96px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: rgba(13, 20, 36, 0.76);
+      padding: 24px;
+      perspective: 1600px;
+    }
+
+    .stage-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stage-step-caption {
+      font-size: 0.88rem;
+      color: var(--text-soft);
+      font-weight: 500;
+    }
+
+    .stage-nav-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(7, 11, 20, 0.75);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover { border-color: var(--border-strong); }
+
+    .screen-3d-frame {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #050811;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      aspect-ratio: 16 / 10;
+    }
+
+    .screen-3d-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .screen-scrim-footer {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .screen-detail-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+
+    .screen-detail-text {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* Asymmetric Capabilities Bento */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .bento-card {
+      padding: 28px;
+      border-radius: 18px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .bento-wide {
+      grid-column: span 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .bento-num {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .bento-title {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .bento-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .bento-media-thumb {
+      margin-top: 18px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      aspect-ratio: 16 / 10;
+      background: #050811;
+    }
+
+    .bento-media-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Live Interactive Extension Sandbox */
+    .sandbox-shell {
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: rgba(13, 20, 36, 0.72);
+      padding: 24px;
+    }
+
+    .sandbox-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .sandbox-frames {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .sandbox-pane {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #070b14;
+      padding: 14px;
+    }
+
+    .sandbox-pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .sandbox-iframe {
+      width: 100%;
+      height: 520px;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      background: #070b14;
+    }
+
+    /* Pricing Section */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      perspective: 1200px;
+    }
+
+    .price-card {
+      padding: 28px;
+      border-radius: 18px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .price-card.is-featured {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: linear-gradient(175deg, rgba(16, 28, 52, 0.88), rgba(10, 16, 30, 0.92));
+    }
+
+    .price-tier {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin: 0 0 8px;
+    }
+
+    .price-figure {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 8px;
+    }
+
+    .price-sub {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin: 0 0 18px;
+    }
+
+    .feature-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.9rem;
+      color: var(--text-soft);
+    }
+
+    .feature-list li {
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    /* Quiet Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0 48px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .footer-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+    }
+
+    .footer-links a:hover { color: var(--text); }
+
+    .img-fallback {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-height: 220px;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      background: linear-gradient(145deg, #0d1629, #080d18);
+      color: var(--text-soft);
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 1024px) {
+      .sim-page-grid,
+      .walkthrough-grid,
+      .bento-wide,
+      .sandbox-frames,
+      .bento-grid,
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bento-wide { grid-column: span 1; }
+      .walkthrough-stage-sticky { position: static; }
+
+      .proof-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .proof-cell:nth-child(2) { border-right: none; }
+      .proof-cell:nth-child(1),
+      .proof-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+    }
+
+    @media (max-width: 760px) {
+      .nav-list { display: none; }
+      .header-inner { gap: 16px; }
+      .depth-layer { display: none; }
+      .hero-section { padding: 32px 0 36px; }
+      .section-block { padding: 56px 0; }
+      .proof-strip { grid-template-columns: 1fr; }
+      .proof-cell { border-right: none; border-bottom: 1px solid var(--border); }
+      .proof-cell:last-child { border-bottom: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-mark">EasyGo Block</a>
+
+      <nav class="nav-list" aria-label="Primary navigation">
+        <a href="#click-learn" class="nav-link">Click &amp; Learn</a>
+        <a href="#walkthrough" class="nav-link">3D Tour</a>
+        <a href="#capabilities" class="nav-link">Capabilities</a>
+        <a href="#pricing" class="nav-link">Pricing</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-center-intro">
+          <div class="hero-logo-stage" id="heroLogoStage" title="Click logo to replay entrance animation">
+            <div class="logo-shockwave" id="logoShockwave" aria-hidden="true"></div>
+            <div class="hero-logo-disc" id="heroLogoDisc">
+              <img
+                src="assets/logo_2daf176f.png"
+                alt="EasyGo Block emblem"
+                referrerpolicy="no-referrer"
+                onerror="this.style.display='none';"
+              >
+            </div>
+          </div>
+
+          <div class="meta-line">
+            <span>Microsoft Edge Add-on</span>
+            <span aria-hidden="true">/</span>
+            <span>Liquid Drop Visual Ad &amp; Element Blocker</span>
+          </div>
+
+          <h1 class="converge-title" id="convergeTitle" aria-label="EasyGo Block">
+            <span class="converge-word">
+              <span class="converge-char">E</span><span class="converge-char">a</span><span class="converge-char">s</span><span class="converge-char">y</span><span class="converge-char">G</span><span class="converge-char">o</span>
+            </span>
+            <span class="converge-word">
+              <span class="converge-char converge-char--accent">B</span><span class="converge-char converge-char--accent">l</span><span class="converge-char converge-char--accent">o</span><span class="converge-char converge-char--accent">c</span><span class="converge-char converge-char--accent">k</span>
+            </span>
+          </h1>
+
+          <p class="hero-lead">
+            Click away intrusive ads, sticky overlays, sidebars, and distracting video feeds on any page. Switch to Visual Undo anytime to click hidden sections back into view.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#click-learn" class="cta-primary hero-cta-lg">Try Click-to-Block Simulator</a>
+            <a href="#walkthrough" class="cta-secondary">Explore 3D Walkthrough</a>
+            <button type="button" class="cta-secondary" id="replayIntroBtn">Replay 3D Intro</button>
+          </div>
+        </div>
+
+        <div class="stage-wrapper">
+          <div class="stage-toolbar">
+            <span class="stage-label">Move pointer across the 3D stage to inspect popup, picker, and checkout layers</span>
+            <div class="segmented-bar" role="group" aria-label="3D Stage View Mode">
+              <button type="button" class="seg-btn is-active" data-hero-angle="iso">3D Isometric</button>
+              <button type="button" class="seg-btn" data-hero-angle="explode">Explode Layers</button>
+              <button type="button" class="seg-btn" data-hero-angle="flat">Front View</button>
+            </div>
+          </div>
+
+          <div class="hero-3d-viewport" id="hero3dViewport">
+            <div class="hero-3d-rig" id="hero3dRig">
+              <div class="layer-base-shot">
+                <img
+                  src="assets/interface_9a5552e6.png"
+                  alt="EasyGo Block popup and dual checkout interface"
+                  referrerpolicy="no-referrer"
+                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+                >
+                <div class="img-fallback">EasyGo Block Popup and Dual Checkout Interface</div>
+                <div class="specular-glare" id="heroGlare"></div>
+              </div>
+
+              <div class="depth-layer depth-layer--popup" id="depthPopup">
+                <div class="depth-layer-title">01. Popup Control Hub</div>
+                <div class="depth-layer-desc">Instant rule cache, video blocker, and Visual Undo trigger.</div>
+              </div>
+
+              <div class="depth-layer depth-layer--picker" id="depthPicker">
+                <div class="depth-layer-title">02. Liquid Drop Picker</div>
+                <div class="depth-layer-desc">Multi-select cursor groups matching page sections in one click.</div>
+              </div>
+
+              <div class="depth-layer depth-layer--checkout" id="depthCheckout">
+                <div class="depth-layer-title">03. Dual Cloud Checkout</div>
+                <div class="depth-layer-desc">0% fee Indian UPI or global card and PayPal activation.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-strip tabular">
+          <div class="proof-cell">
+            <div class="proof-value">3 Free Rules</div>
+            <div class="proof-label">Per site with instant local caching</div>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-value">1-Click Batch</div>
+            <div class="proof-label">Block Selected or Block + Similar</div>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-value">MM:SS Skip</div>
+            <div class="proof-label">Automatic video sponsor segment bypass</div>
+          </div>
+          <div class="proof-cell">
+            <div class="proof-value">Visual Undo</div>
+            <div class="proof-label">Click ghost outlines directly on page</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="click-learn" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Interactive Simulator</div>
+          <h2 class="section-title">Click, block, and restore right here</h2>
+          <p class="section-subtitle">
+            Test how the Liquid Drop picker and Visual Undo behave on a cluttered page before installing. Select one card, sweep all similar cards at once, or click blocked areas back in.
+          </p>
+        </div>
+
+        <div class="sim-browser">
+          <div class="sim-chrome">
+            <span class="sim-url">https://daily-reader.example/article</span>
+            <div class="sim-dock">
+              <span class="sim-status tabular" id="simQueueCount">Selected: 0</span>
+              <button type="button" class="sim-btn is-active" id="simModePicker">Liquid Drop Picker</button>
+              <button type="button" class="sim-btn sim-btn--block" id="simBlockBtn">Block Selected</button>
+              <button type="button" class="sim-btn sim-btn--similar" id="simSimilarBtn">Block + Similar</button>
+              <button type="button" class="sim-btn sim-btn--undo" id="simUndoBtn">Visual Undo</button>
+              <button type="button" class="sim-btn" id="simResetBtn">Reset Demo</button>
+            </div>
+          </div>
+
+          <div class="sim-canvas" id="simCanvas">
+            <div class="sim-cursor-orb" id="simCursorOrb" aria-hidden="true">
+              <div class="sim-droplet"></div>
+              <div class="sim-cursor-tag" id="simCursorTag">Aim at clutter</div>
+            </div>
+
+            <div class="sim-page-grid">
+              <div class="sim-target sim-ad-banner" data-group="banner" data-label="Detected Ad Banner" id="simEl1">
+                <div>
+                  <div class="sim-target-label">Sponsored Banner</div>
+                  <div class="sim-target-title">Full-width popup banner blocking your reading view</div>
+                  <p class="sim-target-copy">Click to queue with #1 outline, then press Block Selected.</p>
+                </div>
+                <span class="sim-queue-badge"></span>
+              </div>
+
+              <div class="sim-article">
+                <h3>Clean reading view stays untouched</h3>
+                <p>
+                  Unlike rigid domain blocklists that either miss custom widgets or break whole pages, EasyGo Block saves exact DOM selectors you pick with your cursor—and re-applies them automatically whenever you revisit.
+                </p>
+
+                <div class="sim-video-box">
+                  <div class="sim-video-top tabular">
+                    <span id="simVideoTime">Playback 00:08 / 01:30</span>
+                    <button type="button" class="sim-btn" id="simSkipTestBtn">Test MM:SS Auto-Skip (0:15 – 0:45)</button>
+                  </div>
+                  <div class="timeline-track" aria-hidden="true">
+                    <div class="timeline-playhead" id="simPlayhead"></div>
+                    <div class="timeline-skip-zone"></div>
+                  </div>
+                  <p class="sim-target-copy" id="simSkipHint">Click Test MM:SS Auto-Skip to watch playback jump over the highlighted amber segment.</p>
+                </div>
+              </div>
+
+              <div class="sim-sidebar">
+                <div class="sim-target" data-group="promo" data-label="Promo Feed Card (1 of 3)" id="simEl2">
+                  <div class="sim-target-label">Similar Card Group</div>
+                  <div class="sim-target-title">Trending widget you never asked for</div>
+                  <p class="sim-target-copy">Select one card and hit Block + Similar to clear all 3.</p>
+                  <span class="sim-queue-badge"></span>
+                </div>
+
+                <div class="sim-target" data-group="promo" data-label="Promo Feed Card (2 of 3)" id="simEl3">
+                  <div class="sim-target-label">Similar Card Group</div>
+                  <div class="sim-target-title">Auto-playing recommended reel</div>
+                  <p class="sim-target-copy">Matches class structure with card #1.</p>
+                  <span class="sim-queue-badge"></span>
+                </div>
+
+                <div class="sim-target" data-group="promo" data-label="Promo Feed Card (3 of 3)" id="simEl4">
+                  <div class="sim-target-label">Similar Card Group</div>
+                  <div class="sim-target-title">Newsletter signup nag card</div>
+                  <p class="sim-target-copy">Switch to Visual Undo anytime to restore it.</p>
+                  <span class="sim-queue-badge"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="walkthrough" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Interactive 3D Product Tour</div>
+          <h2 class="section-title">How every screen works in the real browser</h2>
+          <p class="section-subtitle">
+            Scroll through or click any step to rotate the 3D showcase across six real Edge extension captures—from launching Multi-Select on YouTube to restoring hidden containers visually.
+          </p>
+        </div>
+
+        <div class="walkthrough-grid">
+          <div class="steps-rail" id="stepsRail">
+            <button type="button" class="step-item is-active" data-step="0">
+              <div class="step-index tabular">Step 01</div>
+              <div class="step-heading">Open EasyGo Block on any site</div>
+              <p class="step-copy">Inspect active domain rules, launch Multi-Select, block the current video, or add an MM:SS auto-skip range.</p>
+            </button>
+
+            <button type="button" class="step-item" data-step="1">
+              <div class="step-index tabular">Step 02</div>
+              <div class="step-heading">Aim with the Liquid Drop cursor</div>
+              <p class="step-copy">Move across recommendations, banners, or sidebars while the top floating dock tracks your queued selection count.</p>
+            </button>
+
+            <button type="button" class="step-item" data-step="2">
+              <div class="step-index tabular">Step 03</div>
+              <div class="step-heading">Auto-detect ads vs. page containers</div>
+              <p class="step-copy">Hovering distinguishes ad containers from structural divs so you remove clutter without breaking layouts.</p>
+            </button>
+
+            <button type="button" class="step-item" data-step="3">
+              <div class="step-index tabular">Step 04</div>
+              <div class="step-heading">Queue targets &amp; block similar elements</div>
+              <p class="step-copy">Selected blocks highlight with numbered frames (#1, #2). Hide exact items or sweep matching repeating cards together.</p>
+            </button>
+
+            <button type="button" class="step-item" data-step="4">
+              <div class="step-index tabular">Step 05</div>
+              <div class="step-heading">Restore anytime with Visual Undo</div>
+              <p class="step-copy">Hidden regions temporarily reappear inside amber dashed borders—click any element to unhide it and sync removal.</p>
+            </button>
+
+            <button type="button" class="step-item" data-step="5">
+              <div class="step-index tabular">Step 06</div>
+              <div class="step-heading">Instant cache &amp; dual global checkout</div>
+              <p class="step-copy">Extension state opens immediately from local storage and syncs saved rules and Starter or Pro plans across devices.</p>
+            </button>
+          </div>
+
+          <div class="walkthrough-stage-sticky" id="walkthroughStage">
+            <div class="stage-top-meta">
+              <span class="stage-step-caption tabular" id="stageCounter">Step 01 of 06 · Extension Popup on YouTube</span>
+              <div class="stage-nav-btns">
+                <button type="button" class="icon-btn" id="prevStepBtn" aria-label="Previous step">Prev</button>
+                <button type="button" class="icon-btn" id="nextStepBtn" aria-label="Next step">Next</button>
+              </div>
+            </div>
+
+            <div class="screen-3d-frame" id="screen3dFrame">
+              <img
+                id="stageImage"
+                src="assets/Open_Extension_d9efde94.png"
+                alt="EasyGo Block popup open over a YouTube page showing blocked rules"
+                referrerpolicy="no-referrer"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              >
+              <div class="img-fallback" id="stageFallback">Step Screenshot Preview</div>
+            </div>
+
+            <div class="screen-scrim-footer">
+              <h3 class="screen-detail-title" id="stageTitle">01. Open EasyGo Block on any site</h3>
+              <p class="screen-detail-text" id="stageDesc">
+                Active blocks for the current hostname appear right inside the popup with one-click Undo buttons alongside video and timeline controls.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Core Architecture</div>
+          <h2 class="section-title">Fast local execution with cloud portability</h2>
+          <p class="section-subtitle">
+            Runs strictly inside your browser using packaged MV3 scripts—zero remote scripts evaluated on pages and instant startup from local storage.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card bento-wide" data-tilt-card>
+            <div>
+              <div class="bento-num tabular">01. Visual Restoration</div>
+              <h3 class="bento-title">Click-to-unblock ghost outlines</h3>
+              <p class="bento-desc">
+                Need something back after a week? Launch Visual Undo and hidden sections reappear inside amber outlines so you click directly on the element instead of decoding CSS selectors.
+              </p>
+            </div>
+            <div class="bento-media-thumb" style="margin-top: 0;">
+              <img
+                src="assets/click_visual_unblock_to_unhide_again_6be651a1.png"
+                alt="Visual Undo amber dashed outline revealing hidden page element"
+                referrerpolicy="no-referrer"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              >
+              <div class="img-fallback">Visual Undo Highlight</div>
+            </div>
+          </article>
+
+          <article class="bento-card" data-tilt-card>
+            <div>
+              <div class="bento-num tabular">02. Batch Grouping</div>
+              <h3 class="bento-title">Block Selected or Similar</h3>
+              <p class="bento-desc">
+                Remove one banner surgically or sweep every sibling promo card across feeds in a single click.
+              </p>
+            </div>
+            <div class="bento-media-thumb">
+              <img
+                src="assets/click_block_selected_-_similar_8c696dd7.png"
+                alt="Queued orange outline selection with Block Selected and Block Similar actions"
+                referrerpolicy="no-referrer"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              >
+              <div class="img-fallback">Block Selected or Similar</div>
+            </div>
+          </article>
+
+          <article class="bento-card" data-tilt-card>
+            <div>
+              <div class="bento-num tabular">03. Smart Detection</div>
+              <h3 class="bento-title">Recognizes ads on hover</h3>
+              <p class="bento-desc">
+                The Liquid Drop cursor tags detected ad slots before you even click, keeping useful navigation intact.
+              </p>
+            </div>
+            <div class="bento-media-thumb">
+              <img
+                src="assets/hover_and_select_item_for_removal_9576ac6f.png"
+                alt="Hovering over detected ad div with EasyGo Block Liquid Drop tag"
+                referrerpolicy="no-referrer"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              >
+              <div class="img-fallback">Detected Ad Hover Tag</div>
+            </div>
+          </article>
+
+          <article class="bento-card bento-wide" data-tilt-card>
+            <div>
+              <div class="bento-num tabular">04. Dual Payments &amp; Privacy</div>
+              <h3 class="bento-title">Zero-bloat data footprint</h3>
+              <p class="bento-desc">
+                Free users browse without any login. Upgraded accounts sync only your email, payment reference, and saved element selectors across devices—supporting 0%-fee UPI in India or global cards &amp; PayPal.
+              </p>
+            </div>
+            <div class="bento-media-thumb" style="margin-top: 0;">
+              <img
+                src="assets/interface_9a5552e6.png"
+                alt="EasyGo Block popup and dual global checkout interface"
+                referrerpolicy="no-referrer"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              >
+              <div class="img-fallback">Popup &amp; Checkout UI</div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="live-sandbox" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Interactive Extension Sandbox</div>
+          <h2 class="section-title">Inspect the live popup and checkout</h2>
+          <p class="section-subtitle">
+            Interact with the extension popup and dual-payment checkout views or download the Microsoft Edge package directly.
+          </p>
+        </div>
+
+        <div class="sandbox-shell" id="sandboxShell">
+          <div class="sandbox-bar">
+            <div class="segmented-bar" role="group" aria-label="Checkout Plan Preview Switcher">
+              <button type="button" class="seg-btn is-active" data-preview-plan="starter">Preview Starter Checkout</button>
+              <button type="button" class="seg-btn" data-preview-plan="pro">Preview Pro Checkout</button>
+            </div>
+          </div>
+
+          <div class="sandbox-frames" id="sandboxFrames">
+            <div class="sandbox-pane">
+              <div class="sandbox-pane-head">
+                <span>Extension Popup</span>
+                <span class="tabular">v2.1.1</span>
+              </div>
+              <iframe class="sandbox-iframe" src="/preview/popup.html" title="EasyGo Block Popup Interactive Preview"></iframe>
+            </div>
+
+            <div class="sandbox-pane">
+              <div class="sandbox-pane-head">
+                <span>Dual Payment Checkout</span>
+                <span id="checkoutPlanLabel">Starter Plan</span>
+              </div>
+              <iframe class="sandbox-iframe" id="checkoutPreviewFrame" src="/preview/checkout.html?plan=starter" title="EasyGo Block Checkout Interactive Preview"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="section-block">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-kicker">Plans &amp; Licensing</div>
+          <h2 class="section-title">Start free, upgrade only if you block everywhere</h2>
+          <p class="section-subtitle">
+            One-time activations with 0%-fee UPI in India or global card and PayPal support.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <div class="price-card" data-tilt-card>
+            <div>
+              <h3 class="price-tier">Free</h3>
+              <div class="price-figure tabular">$0</div>
+              <p class="price-sub">No account required</p>
+              <ul class="feature-list">
+                <li>Up to 3 active rules per website</li>
+                <li>Liquid Drop multi-select picker</li>
+                <li>Visual Undo directly on page</li>
+                <li>Video frame block &amp; MM:SS skip</li>
+              </ul>
+            </div>
+            <a href="#pricing" class="cta-secondary">Download Free Extension</a>
+          </div>
+
+          <div class="price-card is-featured" data-tilt-card>
+            <div>
+              <h3 class="price-tier">Starter</h3>
+              <div class="price-figure tabular" id="priceStarter">₹29 / $1.99</div>
+              <p class="price-sub tabular" id="metaStarter">30 Days validity · 9 cloud rules</p>
+              <ul class="feature-list">
+                <li>9 synced custom blocking rules</li>
+                <li>Block Selected + Block Similar</li>
+                <li>Automatic Google Sheet rule restore</li>
+                <li>0%-fee India UPI or global card</li>
+              </ul>
+            </div>
+            <a href="#live-sandbox" class="cta-primary" data-select-plan="starter">Preview Starter Checkout</a>
+          </div>
+
+          <div class="price-card" data-tilt-card>
+            <div>
+              <h3 class="price-tier">Pro</h3>
+              <div class="price-figure tabular" id="pricePro">₹299 / $4.99</div>
+              <p class="price-sub tabular" id="metaPro">365 Days validity · Unlimited rules</p>
+              <ul class="feature-list">
+                <li>Unlimited custom element rules</li>
+                <li>Cross-device cloud rule sync</li>
+                <li>Auto email license verification</li>
+                <li>Full year coverage, one-time fee</li>
+              </ul>
+            </div>
+            <a href="#live-sandbox" class="cta-secondary" data-select-plan="pro">Preview Pro Checkout</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>EasyGo Block · Privacy-respecting visual web cleaner</div>
+      <div class="footer-links">
+        <a href="#click-learn">Simulator</a>
+        <a href="#walkthrough">3D Tour</a>
+        <a href="https://script.google.com/macros/s/AKfycbwvRnzrFccC_uXb2RT0sMnkfbmb8u9Syh6YimhVyfNvN7_nJGDZl1OCBk-rYejyXl9NuQ/exec?action=privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+        <a href="mailto:jaiswal.nishant1920@gmail.com">jaiswal.nishant1920@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script>
+    (function () {
+      var STEPS = [
+        {
+          counter: "Step 01 of 06 · Extension Popup on YouTube",
+          title: "01. Open EasyGo Block on any site",
+          desc: "Active blocks for the current hostname appear right inside the popup with one-click Undo buttons alongside video and timeline controls.",
+          img: "assets/Open_Extension_d9efde94.png",
+          alt: "EasyGo Block popup open on YouTube showing active rules",
+          rotY: -6,
+          rotX: 4
+        },
+        {
+          counter: "Step 02 of 06 · Liquid Drop Multi-Select",
+          title: "02. Aim with the Liquid Drop cursor",
+          desc: "Move across recommendations, banners, or sidebars while the top floating dock tracks how many items are queued for removal.",
+          img: "assets/click_multi_select_elements_6b74ba2c.png",
+          alt: "Liquid Drop cursor hovering a sidebar card with floating dock at top",
+          rotY: 7,
+          rotX: 3
+        },
+        {
+          counter: "Step 03 of 06 · Real-Time Ad Tagging",
+          title: "03. Auto-detect ads vs. page containers",
+          desc: "Hovering distinguishes ad containers from standard structural divs so you remove clutter without breaking layouts.",
+          img: "assets/hover_and_select_item_for_removal_9576ac6f.png",
+          alt: "Hovering detected ad element displaying Detected Ad div tag",
+          rotY: -5,
+          rotX: -4
+        },
+        {
+          counter: "Step 04 of 06 · Queued Batch Actions",
+          title: "04. Queue targets & block similar elements",
+          desc: "Selected blocks highlight with numbered orange frames (#1, #2). Hide exact items or sweep matching repeating cards together.",
+          img: "assets/click_block_selected_-_similar_8c696dd7.png",
+          alt: "Selected description box highlighted #1 with Block Selected and Block Similar buttons",
+          rotY: 6,
+          rotX: 4
+        },
+        {
+          counter: "Step 05 of 06 · On-Page Visual Undo",
+          title: "05. Restore anytime with Visual Undo",
+          desc: "Hidden regions temporarily reappear inside amber dashed borders—click any element to unhide it and sync removal.",
+          img: "assets/click_visual_unblock_to_unhide_again_6be651a1.png",
+          alt: "Visual Undo mode revealing blocked element with amber dashed outline",
+          rotY: -7,
+          rotX: 3
+        },
+        {
+          counter: "Step 06 of 06 · Popup & Dual Checkout",
+          title: "06. Instant cache & dual global checkout",
+          desc: "Extension state opens immediately from local storage and syncs saved rules and Starter or Pro plans across devices.",
+          img: "assets/interface_9a5552e6.png",
+          alt: "EasyGo Block popup alongside dual UPI and card checkout window",
+          rotY: 4,
+          rotX: -3
+        }
+      ];
+
+      var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var hasGsap = typeof window.gsap !== "undefined";
+      if (hasGsap && typeof window.ScrollTrigger !== "undefined") {
+        window.gsap.registerPlugin(window.ScrollTrigger);
+      }
+
+      /* 1. Signature Intro: Logo Drop + All-Sides Title Convergence to Center */
+      var logoDisc = document.getElementById("heroLogoDisc");
+      var logoShockwave = document.getElementById("logoShockwave");
+      var logoStage = document.getElementById("heroLogoStage");
+      var chars = document.querySelectorAll(".converge-char");
+      var replayBtn = document.getElementById("replayIntroBtn");
+
+      var ORIGIN_VECTORS = [
+        { x: -340, y: -150, z: 120, rX: 35, rY: -55 },  // E (top-left)
+        { x: -210, y: 180, z: -90, rX: -30, rY: 45 },   // a (bottom-left)
+        { x: -90,  y: -210, z: 160, rX: 45, rY: -20 },  // s (top)
+        { x: 60,   y: 220, z: -120, rX: -40, rY: 30 },  // y (bottom)
+        { x: -280, y: -60, z: 140, rX: 20, rY: -65 },   // G (far-left)
+        { x: 240,  y: -170, z: 110, rX: 40, rY: 55 },   // o (top-right)
+        { x: -160, y: 190, z: 180, rX: -35, rY: -45 },  // B (bottom-left)
+        { x: 140,  y: -200, z: -80, rX: 50, rY: 25 },   // l (top-right)
+        { x: 290,  y: 120, z: 130, rX: -25, rY: 60 },   // o (bottom-right)
+        { x: 350,  y: -90, z: 170, rX: 30, rY: 70 },    // c (far-right)
+        { x: 220,  y: 210, z: -110, rX: -45, rY: -35 }  // k (bottom-right)
+      ];
+
+      function playIntroChoreography() {
+        if (!hasGsap || prefersReduced) return;
+        window.gsap.killTweensOf([logoDisc, logoShockwave, chars]);
+
+        if (logoDisc) {
+          window.gsap.fromTo(
+            logoDisc,
+            { y: -200, z: 220, scale: 1.38, rotationX: -42, opacity: 0 },
+            {
+              y: 0,
+              z: 0,
+              scale: 1,
+              rotationX: 0,
+              opacity: 1,
+              duration: 1.0,
+              ease: "bounce.out"
+            }
+          );
+        }
+
+        if (logoShockwave) {
+          window.gsap.fromTo(
+            logoShockwave,
+            { scale: 0.65, opacity: 0 },
+            { scale: 1.85, opacity: 0.55, duration: 0.42, delay: 0.36, ease: "power2.out",
+              onComplete: function () {
+                window.gsap.to(logoShockwave, { scale: 2.3, opacity: 0, duration: 0.45, ease: "power2.out" });
+              }
+            }
+          );
+        }
+
+        chars.forEach(function (ch, idx) {
+          var v = ORIGIN_VECTORS[idx % ORIGIN_VECTORS.length];
+          window.gsap.fromTo(
+            ch,
+            { x: v.x, y: v.y, z: v.z, rotationX: v.rX, rotationY: v.rY, scale: 0.65, opacity: 0 },
+            {
+              x: 0,
+              y: 0,
+              z: 0,
+              rotationX: 0,
+              rotationY: 0,
+              scale: 1,
+              opacity: 1,
+              duration: 0.92,
+              delay: 0.14 + idx * 0.032,
+              ease: "power4.out"
+            }
+          );
+        });
+      }
+
+      if (hasGsap && !prefersReduced) {
+        playIntroChoreography();
+        if (logoStage && logoDisc) {
+          var logoRotY = window.gsap.quickTo(logoDisc, "rotationY", { duration: 0.35, ease: "power3.out" });
+          var logoRotX = window.gsap.quickTo(logoDisc, "rotationX", { duration: 0.35, ease: "power3.out" });
+          logoStage.addEventListener("pointermove", function (e) {
+            var r = logoStage.getBoundingClientRect();
+            logoRotY((((e.clientX - r.left) / r.width) - 0.5) * 28);
+            logoRotX(-(((e.clientY - r.top) / r.height) - 0.5) * 28);
+          });
+          logoStage.addEventListener("pointerleave", function () {
+            logoRotY(0);
+            logoRotX(0);
+          });
+          logoStage.addEventListener("click", playIntroChoreography);
+        }
+      }
+
+      if (replayBtn) {
+        replayBtn.addEventListener("click", playIntroChoreography);
+      }
+
+      /* 2. Hero 3D Multi-Layer Stage & Specular Glare */
+      var heroViewport = document.getElementById("hero3dViewport");
+      var heroRig = document.getElementById("hero3dRig");
+      var heroGlare = document.getElementById("heroGlare");
+      var layerPopup = document.getElementById("depthPopup");
+      var layerPicker = document.getElementById("depthPicker");
+      var layerCheckout = document.getElementById("depthCheckout");
+      var angleButtons = document.querySelectorAll("[data-hero-angle]");
+      var heroMode = "iso";
+
+      function applyHeroMode(mode) {
+        heroMode = mode;
+        angleButtons.forEach(function (btn) {
+          btn.classList.toggle("is-active", btn.getAttribute("data-hero-angle") === mode);
+        });
+        if (!hasGsap || prefersReduced || !heroRig) return;
+
+        if (mode === "iso") {
+          window.gsap.to(heroRig, { rotateY: -8, rotateX: 5, scale: 0.98, duration: 0.7, ease: "power3.out" });
+          window.gsap.to(layerPopup, { z: 36, x: 0, y: 0, duration: 0.7, ease: "power3.out" });
+          window.gsap.to(layerPicker, { z: 48, x: 0, y: 0, duration: 0.7, ease: "power3.out" });
+          window.gsap.to(layerCheckout, { z: 60, x: 0, y: 0, duration: 0.7, ease: "power3.out" });
+        } else if (mode === "explode") {
+          window.gsap.to(heroRig, { rotateY: -14, rotateX: 9, scale: 0.94, duration: 0.75, ease: "power3.out" });
+          window.gsap.to(layerPopup, { z: 95, x: -16, y: -12, duration: 0.75, ease: "power3.out" });
+          window.gsap.to(layerPicker, { z: 120, x: 18, y: -6, duration: 0.75, ease: "power3.out" });
+          window.gsap.to(layerCheckout, { z: 145, x: 12, y: 14, duration: 0.75, ease: "power3.out" });
+        } else {
+          window.gsap.to(heroRig, { rotateY: 0, rotateX: 0, scale: 1, duration: 0.65, ease: "power3.out" });
+          window.gsap.to([layerPopup, layerPicker, layerCheckout], { z: 12, x: 0, y: 0, duration: 0.65, ease: "power3.out" });
+        }
+      }
+
+      angleButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          applyHeroMode(btn.getAttribute("data-hero-angle"));
+        });
+      });
+
+      if (hasGsap && !prefersReduced && heroViewport && heroRig) {
+        applyHeroMode("iso");
+        var rotYTo = window.gsap.quickTo(heroRig, "rotationY", { duration: 0.45, ease: "power3.out" });
+        var rotXTo = window.gsap.quickTo(heroRig, "rotationX", { duration: 0.45, ease: "power3.out" });
+
+        heroViewport.addEventListener("pointermove", function (e) {
+          var rect = heroViewport.getBoundingClientRect();
+          var nx = ((e.clientX - rect.left) / rect.width) - 0.5;
+          var ny = ((e.clientY - rect.top) / rect.height) - 0.5;
+          var baseY = heroMode === "explode" ? -14 : (heroMode === "iso" ? -8 : 0);
+          var baseX = heroMode === "explode" ? 9 : (heroMode === "iso" ? 5 : 0);
+          rotYTo(baseY + nx * 16);
+          rotXTo(baseX - ny * 12);
+          if (heroGlare) {
+            heroGlare.style.background = "radial-gradient(circle 280px at " + ((nx + 0.5) * 100) + "% " + ((ny + 0.5) * 100) + "%, rgba(255,255,255,0.14), transparent 72%)";
+          }
+        });
+
+        heroViewport.addEventListener("pointerleave", function () {
+          applyHeroMode(heroMode);
+        });
+      }
+
+      /* 3. Interactive Click & Learn Live Mini-Browser Simulator */
+      var simCanvas = document.getElementById("simCanvas");
+      var simCursorOrb = document.getElementById("simCursorOrb");
+      var simCursorTag = document.getElementById("simCursorTag");
+      var simTargets = document.querySelectorAll(".sim-target");
+      var simQueueCount = document.getElementById("simQueueCount");
+      var simModePickerBtn = document.getElementById("simModePicker");
+      var simBlockBtn = document.getElementById("simBlockBtn");
+      var simSimilarBtn = document.getElementById("simSimilarBtn");
+      var simUndoBtn = document.getElementById("simUndoBtn");
+      var simResetBtn = document.getElementById("simResetBtn");
+      var simSkipBtn = document.getElementById("simSkipTestBtn");
+      var simPlayhead = document.getElementById("simPlayhead");
+      var simVideoTime = document.getElementById("simVideoTime");
+      var simSkipHint = document.getElementById("simSkipHint");
+
+      var simMode = "picker"; // "picker" | "undo"
+      var queuedIds = [];
+
+      function refreshSimUI() {
+        simTargets.forEach(function (el) {
+          var idx = queuedIds.indexOf(el.id);
+          el.classList.toggle("is-queued", idx !== -1);
+          var badge = el.querySelector(".sim-queue-badge");
+          if (badge) {
+            badge.textContent = idx !== -1 ? ("#" + (idx + 1)) : (el.classList.contains("is-blocked") && simMode === "undo" ? "Click to Unblock" : "");
+          }
+        });
+        if (simQueueCount) {
+          var blockedCount = document.querySelectorAll(".sim-target.is-blocked").length;
+          simQueueCount.textContent = simMode === "undo"
+            ? ("Hidden: " + blockedCount)
+            : ("Selected: " + queuedIds.length);
+        }
+        if (simCanvas) simCanvas.classList.toggle("is-undo-mode", simMode === "undo");
+        if (simModePickerBtn) simModePickerBtn.classList.toggle("is-active", simMode === "picker");
+        if (simUndoBtn) simUndoBtn.classList.toggle("is-active", simMode === "undo");
+      }
+
+      if (simCanvas && simCursorOrb && hasGsap && !prefersReduced) {
+        var orbX = window.gsap.quickTo(simCursorOrb, "left", { duration: 0.16, ease: "power3.out" });
+        var orbY = window.gsap.quickTo(simCursorOrb, "top", { duration: 0.16, ease: "power3.out" });
+
+        simCanvas.addEventListener("pointermove", function (e) {
+          var rect = simCanvas.getBoundingClientRect();
+          simCursorOrb.style.opacity = "1";
+          orbX(e.clientX - rect.left);
+          orbY(e.clientY - rect.top);
+        });
+        simCanvas.addEventListener("pointerleave", function () {
+          simCursorOrb.style.opacity = "0";
+        });
+      }
+
+      simTargets.forEach(function (target) {
+        target.addEventListener("pointerenter", function () {
+          target.setAttribute("data-sim-hovered", "true");
+          if (simCursorTag) {
+            simCursorTag.textContent = simMode === "undo"
+              ? "Click to Unhide"
+              : (target.getAttribute("data-label") || "Element");
+          }
+        });
+        target.addEventListener("pointerleave", function () {
+          target.removeAttribute("data-sim-hovered");
+          if (simCursorTag) {
+            simCursorTag.textContent = simMode === "undo" ? "Visual Undo Active" : "Aim at clutter";
+          }
+        });
+        target.addEventListener("click", function () {
+          if (simMode === "undo") {
+            if (target.classList.contains("is-blocked")) {
+              target.classList.remove("is-blocked");
+              if (hasGsap && !prefersReduced) {
+                window.gsap.fromTo(target, { scale: 0.92, opacity: 0.4 }, { scale: 1, opacity: 1, duration: 0.38, ease: "power3.out" });
+              }
+              refreshSimUI();
+            }
+            return;
+          }
+          var existingIdx = queuedIds.indexOf(target.id);
+          if (existingIdx === -1) {
+            queuedIds.push(target.id);
+          } else {
+            queuedIds.splice(existingIdx, 1);
+          }
+          refreshSimUI();
+        });
+      });
+
+      function blockElementsByIds(idsToHide) {
+        idsToHide.forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el || el.classList.contains("is-blocked")) return;
+          if (hasGsap && !prefersReduced) {
+            window.gsap.to(el, {
+              scale: 0.92,
+              opacity: 0,
+              duration: 0.28,
+              ease: "power2.in",
+              onComplete: function () {
+                el.classList.add("is-blocked");
+                window.gsap.set(el, { clearProps: "scale,opacity" });
+                refreshSimUI();
+              }
+            });
+          } else {
+            el.classList.add("is-blocked");
+          }
+        });
+        queuedIds = [];
+        refreshSimUI();
+      }
+
+      if (simBlockBtn) {
+        simBlockBtn.addEventListener("click", function () {
+          if (!queuedIds.length) return;
+          blockElementsByIds(queuedIds.slice());
+        });
+      }
+
+      if (simSimilarBtn) {
+        simSimilarBtn.addEventListener("click", function () {
+          if (!queuedIds.length) {
+            // Helpful default: select promo group so one click still demonstrates Block + Similar
+            var groups = [];
+            simTargets.forEach(function (el) {
+              if (!el.classList.contains("is-blocked") && el.getAttribute("data-group") === "promo") {
+                groups.push(el.id);
+              }
+            });
+            blockElementsByIds(groups);
+            return;
+          }
+          var selectedGroups = new Set();
+          queuedIds.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) selectedGroups.add(el.getAttribute("data-group"));
+          });
+          var expandedIds = [];
+          simTargets.forEach(function (el) {
+            if (selectedGroups.has(el.getAttribute("data-group"))) expandedIds.push(el.id);
+          });
+          blockElementsByIds(expandedIds);
+        });
+      }
+
+      if (simModePickerBtn) {
+        simModePickerBtn.addEventListener("click", function () {
+          simMode = "picker";
+          refreshSimUI();
+        });
+      }
+
+      if (simUndoBtn) {
+        simUndoBtn.addEventListener("click", function () {
+          simMode = simMode === "undo" ? "picker" : "undo";
+          refreshSimUI();
+        });
+      }
+
+      if (simResetBtn) {
+        simResetBtn.addEventListener("click", function () {
+          simMode = "picker";
+          queuedIds = [];
+          simTargets.forEach(function (el) {
+            el.classList.remove("is-blocked", "is-queued");
+          });
+          refreshSimUI();
+        });
+      }
+
+      if (simSkipBtn && simPlayhead && simVideoTime && simSkipHint) {
+        simSkipBtn.addEventListener("click", function () {
+          simPlayhead.style.width = "18%";
+          simVideoTime.textContent = "Playback 00:14 / 01:30 — Entering 0:15 zone...";
+          setTimeout(function () {
+            simPlayhead.style.width = "54%";
+            simVideoTime.textContent = "Playback 00:46 / 01:30 — Skipped sponsor!";
+            simSkipHint.textContent = "Skipped 30 seconds automatically at 0:15 right to 0:46.";
+          }, 420);
+        });
+      }
+
+      /* 4. 3D Walkthrough Stepper & GSAP ScrollTrigger */
+      var activeStep = 0;
+      var stepButtons = document.querySelectorAll(".step-item");
+      var screenFrame = document.getElementById("screen3dFrame");
+      var stageImg = document.getElementById("stageImage");
+      var stageFallback = document.getElementById("stageFallback");
+      var stageCounter = document.getElementById("stageCounter");
+      var stageTitle = document.getElementById("stageTitle");
+      var stageDesc = document.getElementById("stageDesc");
+      var prevBtn = document.getElementById("prevStepBtn");
+      var nextBtn = document.getElementById("nextStepBtn");
+
+      function selectStep(index, animate3d) {
+        var clamped = (index + STEPS.length) % STEPS.length;
+        if (clamped === activeStep && animate3d) return;
+        activeStep = clamped;
+        var item = STEPS[activeStep];
+
+        stepButtons.forEach(function (btn, i) {
+          btn.classList.toggle("is-active", i === activeStep);
+        });
+
+        function swapContent() {
+          stageFallback.style.display = "none";
+          stageImg.style.display = "block";
+          stageImg.src = item.img;
+          stageImg.alt = item.alt;
+          stageCounter.textContent = item.counter;
+          stageTitle.textContent = item.title;
+          stageDesc.textContent = item.desc;
+        }
+
+        if (hasGsap && !prefersReduced && animate3d && screenFrame) {
+          window.gsap.killTweensOf(screenFrame);
+          window.gsap.to(screenFrame, {
+            rotateY: item.rotY * 1.4,
+            rotateX: item.rotX,
+            scale: 0.96,
+            opacity: 0.72,
+            duration: 0.2,
+            ease: "power2.in",
+            onComplete: function () {
+              swapContent();
+              window.gsap.fromTo(
+                screenFrame,
+                { rotateY: -item.rotY * 1.3, rotateX: -item.rotX * 0.8, scale: 0.95, opacity: 0.75 },
+                { rotateY: item.rotY * 0.45, rotateX: item.rotX * 0.45, scale: 1, opacity: 1, duration: 0.55, ease: "power3.out" }
+              );
+            }
+          });
+        } else {
+          swapContent();
+        }
+      }
+
+      stepButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectStep(Number(btn.getAttribute("data-step")), true);
+        });
+      });
+
+      if (prevBtn) prevBtn.addEventListener("click", function () { selectStep(activeStep - 1, true); });
+      if (nextBtn) nextBtn.addEventListener("click", function () { selectStep(activeStep + 1, true); });
+
+      if (hasGsap && typeof window.ScrollTrigger !== "undefined" && !prefersReduced) {
+        stepButtons.forEach(function (btn, idx) {
+          window.ScrollTrigger.create({
+            trigger: btn,
+            start: "top 58%",
+            end: "bottom 42%",
+            onEnter: function () { selectStep(idx, true); },
+            onEnterBack: function () { selectStep(idx, true); }
+          });
+        });
+
+        window.gsap.utils.toArray("[data-tilt-card]").forEach(function (card) {
+          window.gsap.fromTo(
+            card,
+            { y: 18, rotateX: 3 },
+            {
+              y: 0,
+              rotateX: 0,
+              duration: 0.65,
+              ease: "power3.out",
+              immediateRender: false,
+              scrollTrigger: { trigger: card, start: "top 86%", once: true }
+            }
+          );
+        });
+      }
+
+      /* 5. Subtle 3D Pointer Tilt on Bento & Pricing Cards */
+      if (hasGsap && !prefersReduced) {
+        document.querySelectorAll("[data-tilt-card]").forEach(function (card) {
+          card.addEventListener("pointermove", function (e) {
+            var rect = card.getBoundingClientRect();
+            var nx = ((e.clientX - rect.left) / rect.width) - 0.5;
+            var ny = ((e.clientY - rect.top) / rect.height) - 0.5;
+            window.gsap.to(card, { rotateY: nx * 5, rotateX: -ny * 4, duration: 0.35, ease: "power2.out" });
+          });
+          card.addEventListener("pointerleave", function () {
+            window.gsap.to(card, { rotateY: 0, rotateX: 0, duration: 0.45, ease: "power3.out" });
+          });
+        });
+      }
+
+      /* 6. Live Sandbox Plan Switcher + Static Host Fallback */
+      var previewFrame = document.getElementById("checkoutPreviewFrame");
+      var checkoutPlanLabel = document.getElementById("checkoutPlanLabel");
+      var planPreviewBtns = document.querySelectorAll("[data-preview-plan]");
+      var sandboxFrames = document.getElementById("sandboxFrames");
+
+      function setPreviewPlan(plan) {
+        var normalized = plan === "pro" ? "pro" : "starter";
+        planPreviewBtns.forEach(function (b) {
+          b.classList.toggle("is-active", b.getAttribute("data-preview-plan") === normalized);
+        });
+        if (previewFrame) previewFrame.src = "/preview/checkout.html?plan=" + normalized;
+        if (checkoutPlanLabel) checkoutPlanLabel.textContent = normalized === "pro" ? "Pro Plan" : "Starter Plan";
+      }
+
+      planPreviewBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () { setPreviewPlan(btn.getAttribute("data-preview-plan")); });
+      });
+
+      document.querySelectorAll("[data-select-plan]").forEach(function (link) {
+        link.addEventListener("click", function () { setPreviewPlan(link.getAttribute("data-select-plan")); });
+      });
+
+      fetch("/preview/popup.html", { method: "HEAD" })
+        .then(function (res) {
+          if (!res.ok && sandboxFrames) {
+            sandboxFrames.innerHTML = '<div class="sandbox-pane" style="grid-column:1/-1;padding:24px;text-align:center;"><p style="margin:0 0 12px;color:#cbd5e1;">Live extension iframes run inside the Node preview server or directly inside Microsoft Edge once installed.</p><a href="#walkthrough" class="cta-secondary">Explore All 6 Real Screenshots Above</a></div>';
+          }
+        })
+        .catch(function () {});
+
+      /* 7. Live Sheet Plan Sync */
+      fetch("https://script.google.com/macros/s/AKfycbwvRnzrFccC_uXb2RT0sMnkfbmb8u9Syh6YimhVyfNvN7_nJGDZl1OCBk-rYejyXl9NuQ/exec?action=getPlans")
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data || !data.plans) return;
+          if (data.plans.starter) {
+            var s = data.plans.starter;
+            var sUsd = s.priceUsd ? " / $" + s.priceUsd : "";
+            var elS = document.getElementById("priceStarter");
+            var metaS = document.getElementById("metaStarter");
+            if (elS) elS.textContent = "₹" + s.priceInr + sUsd;
+            if (metaS) metaS.textContent = s.days + " Days validity · " + s.credits + " cloud rules";
+          }
+          if (data.plans.pro) {
+            var p = data.plans.pro;
+            var pUsd = p.priceUsd ? " / $" + p.priceUsd : "";
+            var elP = document.getElementById("pricePro");
+            var metaP = document.getElementById("metaPro");
+            if (elP) elP.textContent = "₹" + p.priceInr + pUsd;
+            if (metaP) metaP.textContent = p.days + " Days validity · Unlimited rules";
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>
